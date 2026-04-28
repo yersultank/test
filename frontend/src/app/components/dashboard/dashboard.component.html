@@ -1,0 +1,295 @@
+<div class="dashboard">
+
+  <!-- ── Sidebar ── -->
+  <aside class="sidebar">
+    <div class="sidebar-logo">
+      <span class="logo-icon">◈</span>
+      <span class="logo-text">AssetOS</span>
+    </div>
+    <nav class="sidebar-nav">
+      <a class="nav-item active"><span class="nav-icon">⬡</span> Dashboard</a>
+      <a class="nav-item" (click)="goToHistory()" style="cursor:pointer">
+        <span class="nav-icon">◷</span> History
+      </a>
+      <a class="nav-item" (click)="goToProfile()" style="cursor:pointer">
+        <span class="nav-icon">⬟</span> My Profile
+      </a>
+    </nav>
+    <div class="sidebar-footer">
+      <button class="btn btn-ghost" (click)="logout()">Sign Out</button>
+    </div>
+  </aside>
+
+  <!-- ── Main ── -->
+  <main class="main">
+
+    <!-- Topbar -->
+    <header class="topbar">
+      <div class="topbar-title">
+        <h1>Asset <span class="title-accent">Dashboard</span></h1>
+        <p class="topbar-sub">{{ filteredAssets.length }} of {{ assets.length }} assets</p>
+      </div>
+      <div class="topbar-actions">
+        <button class="btn btn-ghost" (click)="loadAssets()">↻ Refresh</button>
+        <button class="btn btn-primary" (click)="toggleAddForm()">
+          {{ showAddForm ? '✕ Cancel' : '+ Add Asset' }}
+        </button>
+      </div>
+    </header>
+
+    <!-- Global error -->
+    @if (loadError) {
+      <div class="alert alert-error">
+        <span>⚠ {{ loadError }}</span>
+        <button class="alert-close" (click)="loadError = ''">✕</button>
+      </div>
+    }
+
+    <!-- ── Add Form ── -->
+    @if (showAddForm) {
+      <section class="glass-card form-card">
+        <h2 class="form-title">New Asset</h2>
+        <div class="form-grid">
+
+          <div class="form-field">
+            <label>Asset Name *</label>
+            <input [(ngModel)]="newName" placeholder="e.g. MacBook Pro 14" />
+          </div>
+
+          <div class="form-field">
+            <label>Serial Number *</label>
+            <input [(ngModel)]="newSerial" placeholder="e.g. C02XK1ZFJG5M" />
+          </div>
+
+          <div class="form-field">
+            <label>Status</label>
+            <select [(ngModel)]="newStatus">
+              @for (s of statusOptions; track s) {
+                <option [value]="s">{{ s | titlecase }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Category *</label>
+            <select [(ngModel)]="newCategoryId">
+              <option [value]="null">— Select —</option>
+              @for (c of categories; track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field form-field-full">
+            <label>Description</label>
+            <textarea [(ngModel)]="newDescription" rows="2" placeholder="Optional description…"></textarea>
+          </div>
+
+          <div class="form-field">
+            <label>Image</label>
+            <input type="file" (change)="onFileSelect($event)" accept="image/*" />
+          </div>
+
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary"
+            (click)="addAsset()"
+            [disabled]="!newName.trim() || !newSerial.trim() || !newCategoryId">
+            Save Asset
+          </button>
+          <button class="btn btn-ghost" (click)="toggleAddForm()">Cancel</button>
+        </div>
+      </section>
+    }
+
+    <!-- ── Edit Form ── -->
+    @if (editingAsset) {
+      <section class="glass-card form-card edit-form">
+        <h2 class="form-title">Edit Asset #{{ editingAsset.id }}</h2>
+
+        @if (editError) {
+          <div class="alert alert-error" style="margin-bottom:1rem">
+            <span>⚠ {{ editError }}</span>
+            <button class="alert-close" (click)="editError = ''">✕</button>
+          </div>
+        }
+
+        <div class="form-grid">
+
+          <div class="form-field">
+            <label>Name</label>
+            <input [(ngModel)]="editingAsset.name" />
+          </div>
+
+          <div class="form-field">
+            <label>Serial Number</label>
+            <input [(ngModel)]="editingAsset.serial_number" />
+          </div>
+
+          <div class="form-field">
+            <label>Status</label>
+            <select [(ngModel)]="editingAsset.status">
+              @for (s of statusOptions; track s) {
+                <option [value]="s">{{ s | titlecase }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field">
+            <label>Category</label>
+            <select [(ngModel)]="editingAsset.category">
+              @for (c of categories; track c.id) {
+                <option [value]="c.id">{{ c.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="form-field form-field-full">
+            <label>Description</label>
+            <textarea [(ngModel)]="editingAsset.description" rows="2"></textarea>
+          </div>
+
+          <div class="form-field">
+            <label>Replace Image</label>
+            <input type="file" (change)="onEditFileSelect($event)" accept="image/*" />
+          </div>
+
+        </div>
+        <div class="form-actions">
+          <button class="btn btn-primary" (click)="saveEdit()">Save Changes</button>
+          <button class="btn btn-ghost"   (click)="cancelEdit()">Cancel</button>
+        </div>
+      </section>
+    }
+
+    <!-- ── Assign Modal ── -->
+    @if (assigningAsset) {
+      <div class="modal-overlay" (click)="cancelAssign()">
+        <section class="glass-card modal-card" (click)="$event.stopPropagation()">
+          <h2 class="form-title">Assign: {{ assigningAsset.name }}</h2>
+
+          @if (assignError) {
+            <div class="alert alert-error" style="margin-bottom:1rem">
+              <span>⚠ {{ assignError }}</span>
+            </div>
+          }
+
+          <div class="form-grid">
+            <div class="form-field form-field-full">
+              <label>Select User *</label>
+              <select [(ngModel)]="assignUserId">
+                <option [value]="null">— Choose a user —</option>
+                @for (u of userList; track u.id) {
+                  <option [value]="u.id">
+                    {{ u.full_name || u.username }} ({{ u.username }})
+                  </option>
+                }
+              </select>
+            </div>
+            <div class="form-field form-field-full">
+              <label>Notes</label>
+              <textarea [(ngModel)]="assignNotes" rows="2" placeholder="Optional notes…"></textarea>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button class="btn btn-primary" (click)="submitAssign()" [disabled]="!assignUserId">
+              Assign Asset
+            </button>
+            <button class="btn btn-ghost" (click)="cancelAssign()">Cancel</button>
+          </div>
+        </section>
+      </div>
+    }
+
+    <!-- ── Filters ── -->
+    <section class="filters-bar glass-card">
+      <input class="filter-search" [(ngModel)]="searchQuery" (ngModelChange)="onFilterChange()"
+             placeholder="🔍  Search by name or serial…" />
+      <select class="filter-select" [(ngModel)]="filterStatus" (ngModelChange)="onFilterChange()">
+        <option value="">All Statuses</option>
+        @for (s of statusOptions; track s) {
+          <option [value]="s">{{ s | titlecase }}</option>
+        }
+      </select>
+      <select class="filter-select" [(ngModel)]="filterCategory" (ngModelChange)="onFilterChange()">
+        <option value="">All Categories</option>
+        @for (c of categories; track c.id) {
+          <option [value]="c.id">{{ c.name }}</option>
+        }
+      </select>
+    </section>
+
+    <!-- ── Asset Grid ── -->
+    @if (loading) {
+      <div class="empty-state">
+        <div class="empty-icon spin">◈</div>
+        <p>Loading assets…</p>
+      </div>
+    } @else {
+      @if (filteredAssets.length === 0) {
+        <div class="empty-state">
+          <div class="empty-icon">◈</div>
+          @if (assets.length > 0) {
+            <p>No assets match your filters.</p>
+            <p class="empty-sub">Try adjusting your search or filters.</p>
+          } @else {
+            <p>No assets yet.</p>
+            <p class="empty-sub">Click "+ Add Asset" to get started.</p>
+          }
+        </div>
+      } @else {
+        <div class="asset-grid">
+          @for (asset of filteredAssets; track asset.id) {
+            <article class="asset-card glass-card">
+
+              <div class="asset-img-wrap">
+                <img
+                  class="asset-img"
+                  [src]="getAssetImage(asset)"
+                  [alt]="asset.name"
+                  loading="lazy"
+                />
+                <span class="asset-status-badge" [attr.data-status]="asset.status">
+                  {{ asset.status | titlecase }}
+                </span>
+              </div>
+
+              <div class="asset-content">
+                <div class="asset-meta">
+                  <span class="asset-category">{{ getCategoryName(asset) }}</span>
+                  <span class="asset-id">#{{ asset.id }}</span>
+                </div>
+                <h3 class="asset-name">{{ asset.name }}</h3>
+                @if (asset.description) {
+                  <p class="asset-description">{{ asset.description }}</p>
+                }
+                @if (asset.assignee) {
+                  <button class="asset-assignee-btn" (click)="viewUserProfile(asset.assignee.user_id)">
+                    ↗ {{ asset.assignee.username }}
+                  </button>
+                }
+              </div>
+
+              <div class="asset-footer">
+                <button class="icon-btn edit-btn" (click)="startEdit(asset)" title="Edit">✎ Edit</button>
+                @if (asset.status === 'available') {
+                  <button class="icon-btn assign-btn" (click)="openAssign(asset)">↗ Assign</button>
+                }
+                <button class="icon-btn delete-btn" (click)="deleteAsset(asset.id)" title="Delete">✕</button>
+              </div>
+
+            </article>
+          }
+        </div>
+      }
+    }
+
+    @if (showSuccess) {
+      <div class="success-overlay">
+        <div class="success-check">✓</div>
+      </div>
+    }
+
+  </main>
+</div>

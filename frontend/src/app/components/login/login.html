@@ -1,0 +1,25 @@
+<div class="login-bg">
+  <div class="login-card">
+    <div class="login-logo">🎓</div>
+    <h1>JavaScript Course</h1>
+    <p class="login-sub">Sign in to continue</p>
+
+    @if (errorMsg) {
+      <div class="login-error">⚠ {{ errorMsg }}</div>
+    }
+
+    <form (ngSubmit)="onSubmit()">
+      <div class="form-group">
+        <label class="label">Username</label>
+        <input class="input" type="text" [(ngModel)]="username" name="username" placeholder="Enter username" autocomplete="username" />
+      </div>
+      <div class="form-group">
+        <label class="label">Password</label>
+        <input class="input" type="password" [(ngModel)]="password" name="password" placeholder="••••••••" autocomplete="current-password" />
+      </div>
+      <button type="submit" class="btn btn-primary" style="width:100%;justify-content:center" [disabled]="loading">
+        {{ loading ? 'Signing in…' : 'Sign In' }}
+      </button>
+    </form>
+  </div>
+</div>
